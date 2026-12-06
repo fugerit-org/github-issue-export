@@ -7,54 +7,54 @@ import org.fugerit.java.core.lang.helpers.BooleanUtils;
 
 public class GithubIssueInfo {
 
-	public GithubIssueInfo( Properties params ) throws IOException {
-		super();
-		this.params = params;
-		this.cache = GithubIssueConfig.getInstance().loadCachePropForRepo( this.getOwner() , this.getRepo() );
-	}
+    public GithubIssueInfo(Properties params) throws IOException {
+        super();
+        this.params = params;
+        this.cache = GithubIssueConfig.getInstance().loadCachePropForRepo(this.getOwner(), this.getRepo());
+    }
 
-	private Properties params;
-	
-	private Properties cache;
+    private Properties params;
 
-	public Properties getParams() {
-		return params;
-	}
-	
-	public Properties getCache() {
-		return cache;
-	}
+    private Properties cache;
 
-	public String getRepo() {
-		return this.getParams().getProperty( GithubIssueExport.ARG_REPO );
-	}
-	
-	public String getOwner() {
-		return this.getParams().getProperty( GithubIssueExport.ARG_OWNER );
-	}
+    public Properties getParams() {
+        return params;
+    }
 
-	public String getProperty( String key ) {
-		return params.getProperty(key);
-	}
+    public Properties getCache() {
+        return cache;
+    }
 
-	public String getProperty( String key, String defaultValue ) {
-		return params.getProperty(key, defaultValue);
-	}
-	
-	public boolean isCalcTime() {
-		String value = this.getProperty( GithubIssueExport.ARG_CALC_TIME );
-		if ( value == null ) {
-			value = this.getProperty( GithubIssueExport.ARG_CALC_TIME_SHORT );
-		}
-		return BooleanUtils.isTrue( value );
-	}
-	
-	public void addCacheEntry( String issueId, String field, String value ) {
-		this.cache.setProperty( issueId+"."+field , value );
-	}
-	
-	public String getCacheEntry( String issueId, String field ) {
-		return this.cache.getProperty( issueId+"."+field );
-	}
-	
+    public String getRepo() {
+        return this.getParams().getProperty(GithubIssueExport.ARG_REPO);
+    }
+
+    public String getOwner() {
+        return this.getParams().getProperty(GithubIssueExport.ARG_OWNER);
+    }
+
+    public String getProperty(String key) {
+        return params.getProperty(key);
+    }
+
+    public String getProperty(String key, String defaultValue) {
+        return params.getProperty(key, defaultValue);
+    }
+
+    public boolean isCalcTime() {
+        String value = this.getProperty(GithubIssueExport.ARG_CALC_TIME);
+        if (value == null) {
+            value = this.getProperty(GithubIssueExport.ARG_CALC_TIME_SHORT);
+        }
+        return BooleanUtils.isTrue(value);
+    }
+
+    public void addCacheEntry(String issueId, String field, String value) {
+        this.cache.setProperty(issueId + "." + field, value);
+    }
+
+    public String getCacheEntry(String issueId, String field) {
+        return this.cache.getProperty(issueId + "." + field);
+    }
+
 }

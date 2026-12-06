@@ -10,12 +10,12 @@ import org.junit.Test;
 
 public class TestFormatHelper {
 
-	@Test
-	public void testDate() throws ParseException {
-		String checkDate = "2024-01-01";
-		String checkDateRes = "01/01/2024 00:00";
-		String fd = FormatHelper.formatDate( Date.valueOf( checkDate ) , Locale.ENGLISH.getLanguage() );
-		Assert.assertEquals( checkDateRes , fd);
-	}
-	
+    @Test
+    public void testDate() throws ParseException {
+        String checkDate = "2024-01-01";
+        String checkDateRes = "01/01/2024 00:00";
+        String fd = FormatHelper.formatDate(Date.valueOf(checkDate), Locale.ENGLISH.getLanguage());
+        Assert.assertEquals(checkDateRes, fd);
+    }
+
 }

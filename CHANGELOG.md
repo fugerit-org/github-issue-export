@@ -7,15 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-06
+
 ### Added
 
 - `--calc-time` (short alias `-ct`) CLI option (default `false`) to prepend Created Date and Closed Date ISO formula columns to exported spreadsheets
 
-## [1.2.1] - 2024-05-24
-
 ### Fixed
 
-- fj-universe-tool parent set to 2.3.1
+- fj-universe-tool parent set to 3.1.3
 
 ### Fixed
 
