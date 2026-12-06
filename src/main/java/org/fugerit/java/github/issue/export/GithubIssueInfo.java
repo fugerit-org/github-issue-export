@@ -3,6 +3,8 @@ package org.fugerit.java.github.issue.export;
 import java.io.IOException;
 import java.util.Properties;
 
+import org.fugerit.java.core.lang.helpers.BooleanUtils;
+
 public class GithubIssueInfo {
 
 	public GithubIssueInfo( Properties params ) throws IOException {
@@ -37,6 +39,14 @@ public class GithubIssueInfo {
 
 	public String getProperty( String key, String defaultValue ) {
 		return params.getProperty(key, defaultValue);
+	}
+	
+	public boolean isCalcTime() {
+		String value = this.getProperty( GithubIssueExport.ARG_CALC_TIME );
+		if ( value == null ) {
+			value = this.getProperty( GithubIssueExport.ARG_CALC_TIME_SHORT );
+		}
+		return BooleanUtils.isTrue( value );
 	}
 	
 	public void addCacheEntry( String issueId, String field, String value ) {

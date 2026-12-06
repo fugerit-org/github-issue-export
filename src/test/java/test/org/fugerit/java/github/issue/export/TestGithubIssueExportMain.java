@@ -1,11 +1,15 @@
 package test.org.fugerit.java.github.issue.export;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.fugerit.java.core.cli.ArgUtils;
 import org.fugerit.java.core.lang.helpers.BooleanUtils;
 import org.fugerit.java.core.lang.helpers.StringUtils;
@@ -18,6 +22,9 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class TestGithubIssueExportMain {
+
+	private static final String TEST_OWNER = "fugerit-org";
+	private static final String TEST_REPO = "github-issue-export";
 
 	private void checkUser( List<String> params ) {
 		String githubParam1 = System.getProperty( "githubParam1" );
@@ -36,8 +43,8 @@ public class TestGithubIssueExportMain {
 		File outputFile = new File( "target", "report.xls" );
 		List<String> params = new ArrayList<>( 
 				Arrays.asList( ArgUtils.getArgString( GithubIssueExportMain.ARG_GUI ), BooleanUtils.BOOLEAN_FALSE,
-				ArgUtils.getArgString( GithubIssueExport.ARG_OWNER ), "fugerit-org",
-				ArgUtils.getArgString( GithubIssueExport.ARG_REPO ), "github-issue-export",
+				ArgUtils.getArgString( GithubIssueExport.ARG_OWNER ), TEST_OWNER,
+				ArgUtils.getArgString( GithubIssueExport.ARG_REPO ), TEST_REPO,
 				ArgUtils.getArgString( GithubIssueExport.ARG_XLSFILE ), outputFile.getAbsolutePath() )
 		);
 		this.checkUser(params);
@@ -51,8 +58,8 @@ public class TestGithubIssueExportMain {
 		File outputFile = new File( "target", "report.xls" );
 		List<String> params = new ArrayList<>( 
 				Arrays.asList( ArgUtils.getArgString( GithubIssueExportMain.ARG_GUI ), BooleanUtils.BOOLEAN_FALSE,
-				ArgUtils.getArgString( GithubIssueExport.ARG_OWNER ), "fugerit-org",
-				ArgUtils.getArgString( GithubIssueExport.ARG_REPO ), "github-issue-export",
+				ArgUtils.getArgString( GithubIssueExport.ARG_OWNER ), TEST_OWNER,
+				ArgUtils.getArgString( GithubIssueExport.ARG_REPO ), TEST_REPO,
 				ArgUtils.getArgString( GithubIssueExport.ARG_XLSFILE ), outputFile.getAbsolutePath(),
 				ArgUtils.getArgString( GithubIssueExportMain.ARG_COPY_RES ), "target" )
 		);
@@ -67,8 +74,8 @@ public class TestGithubIssueExportMain {
 		File outputFile = new File( "target", "report.xlsx" );
 		List<String> params = new ArrayList<>(
 				Arrays.asList( ArgUtils.getArgString( GithubIssueExportMain.ARG_GUI ), BooleanUtils.BOOLEAN_FALSE,
-						ArgUtils.getArgString( GithubIssueExport.ARG_OWNER ), "fugerit-org",
-						ArgUtils.getArgString( GithubIssueExport.ARG_REPO ), "github-issue-export",
+						ArgUtils.getArgString( GithubIssueExport.ARG_OWNER ), TEST_OWNER,
+						ArgUtils.getArgString( GithubIssueExport.ARG_REPO ), TEST_REPO,
 						ArgUtils.getArgString( GithubIssueExport.ARG_ASSIGNEE_DATE_MODE ), GithubIssueExport.ARG_ASSIGNEE_DATE_MODE_SKIP,
 						ArgUtils.getArgString( GithubIssueExport.ARG_XLSFILE ), outputFile.getAbsolutePath(),
 						ArgUtils.getArgString( GithubIssueExportMain.ARG_COPY_RES ), "target" )
@@ -77,6 +84,46 @@ public class TestGithubIssueExportMain {
 		String[] args = params.toArray( new String[0] );
 		GithubIssueExportMain.main(args);
 		Assert.assertTrue( outputFile.exists() );
+	}
+
+	@Test
+	public void testCommandLineCalcTimeTrue() throws IOException {
+		File outputFile = new File( "target", "report-calc-time.xlsx" );
+		List<String> params = new ArrayList<>(
+				Arrays.asList( ArgUtils.getArgString( GithubIssueExportMain.ARG_GUI ), BooleanUtils.BOOLEAN_FALSE,
+						ArgUtils.getArgString( GithubIssueExport.ARG_OWNER ), TEST_OWNER,
+						ArgUtils.getArgString( GithubIssueExport.ARG_REPO ), TEST_REPO,
+						ArgUtils.getArgString( GithubIssueExport.ARG_ASSIGNEE_DATE_MODE ), GithubIssueExport.ARG_ASSIGNEE_DATE_MODE_SKIP,
+						ArgUtils.getArgString( GithubIssueExport.ARG_CALC_TIME ), BooleanUtils.BOOLEAN_TRUE,
+						ArgUtils.getArgString( GithubIssueExport.ARG_XLSFILE ), outputFile.getAbsolutePath() )
+		);
+		this.checkUser( params );
+		GithubIssueExportMain.main( params.toArray( new String[0] ) );
+		Assert.assertTrue( outputFile.exists() );
+		try ( FileInputStream fis = new FileInputStream( outputFile );
+				Workbook wb = WorkbookFactory.create( fis ) ) {
+			Assert.assertEquals( 15, wb.getSheetAt( 0 ).getRow( 0 ).getLastCellNum() );
+		}
+	}
+
+	@Test
+	public void testCommandLineCalcTimeFalse() throws IOException {
+		File outputFile = new File( "target", "report-calc-time-false.xlsx" );
+		List<String> params = new ArrayList<>(
+				Arrays.asList( ArgUtils.getArgString( GithubIssueExportMain.ARG_GUI ), BooleanUtils.BOOLEAN_FALSE,
+						ArgUtils.getArgString( GithubIssueExport.ARG_OWNER ), TEST_OWNER,
+						ArgUtils.getArgString( GithubIssueExport.ARG_REPO ), TEST_REPO,
+						ArgUtils.getArgString( GithubIssueExport.ARG_ASSIGNEE_DATE_MODE ), GithubIssueExport.ARG_ASSIGNEE_DATE_MODE_SKIP,
+						ArgUtils.getArgString( GithubIssueExport.ARG_CALC_TIME ), BooleanUtils.BOOLEAN_FALSE,
+						ArgUtils.getArgString( GithubIssueExport.ARG_XLSFILE ), outputFile.getAbsolutePath() )
+		);
+		this.checkUser( params );
+		GithubIssueExportMain.main( params.toArray( new String[0] ) );
+		Assert.assertTrue( outputFile.exists() );
+		try ( FileInputStream fis = new FileInputStream( outputFile );
+				Workbook wb = WorkbookFactory.create( fis ) ) {
+			Assert.assertEquals( 13, wb.getSheetAt( 0 ).getRow( 0 ).getLastCellNum() );
+		}
 	}
 	
 	@Test

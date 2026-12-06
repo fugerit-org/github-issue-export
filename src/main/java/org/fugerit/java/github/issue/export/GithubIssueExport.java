@@ -22,6 +22,7 @@ import java.util.ResourceBundle;
 
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -50,6 +51,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * --repo		github repo name  (required)
  * --xls-file	issue report file (required)
  * --lang		language (optional)
+ * --calc-time	prepend ISO created/closed date formula columns [true|false] (optional, default:false, short:-ct)
  * 
  * --state		filter state of issues [open|closed|all] (optional, default:open)
  * --limit		max number of issue loaded per page (optional, default:100)
@@ -89,6 +91,9 @@ public class GithubIssueExport {
 	
 	public static final String ARG_LANG = "lang";
 	
+	public static final String ARG_CALC_TIME = "calc-time";
+	public static final String ARG_CALC_TIME_SHORT = "ct";
+	
 	public static final String ARG_LIMIT = "limit";
 	public static final String ARG_LIMIT_DEFAULT = "100";
 	
@@ -105,6 +110,29 @@ public class GithubIssueExport {
 	public static final String ARG_PROXY_USER = "proxy_user";
 	
 	public static final String ARG_PROXY_PASS = "proxy_pass";
+
+	private static final int COL_INDEX_CREATED = 7;
+	private static final int COL_INDEX_CLOSED = 9;
+	private static final int CALC_TIME_COLUMN_OFFSET = 2;
+	private static final String COL_LETTER_CREATED_SHIFTED = "J";
+	private static final String COL_LETTER_CLOSED_SHIFTED = "L";
+
+	public static Properties parseArgs( String[] args ) {
+		return ArgUtils.getArgs( normalizeArgs( args ) );
+	}
+
+	private static String[] normalizeArgs( String[] args ) {
+		if ( args == null ) {
+			return new String[0];
+		}
+		String shortFlag = "-" + ARG_CALC_TIME_SHORT;
+		String longFlag = ArgUtils.getArgString( ARG_CALC_TIME );
+		String[] normalized = new String[args.length];
+		for ( int i = 0; i < args.length; i++ ) {
+			normalized[i] = shortFlag.equals( args[i] ) ? longFlag : args[i];
+		}
+		return normalized;
+	}
 	
 	public static Locale getLocale( String lang ) {
 		Locale loc = Locale.getDefault();
@@ -339,9 +367,60 @@ public class GithubIssueExport {
 		}
 	}
 
-	private static void handleExcel( GithubIssueInfo info, List<List<String>> lines ) {
+	private static String[] buildHeader( ResourceBundle headerBundle, boolean calcTime ) {
+		List<String> headers = new ArrayList<>();
+		if ( calcTime ) {
+			headers.add( headerBundle.getString( "header.column.calc_created" ) );
+			headers.add( headerBundle.getString( "header.column.calc_closed" ) );
+		}
+		headers.add( headerBundle.getString( "header.column.id" ) );
+		headers.add( headerBundle.getString( "header.column.title" ) );
+		headers.add( headerBundle.getString( "header.column.state" ) );
+		headers.add( headerBundle.getString( "header.column.labels" ) );
+		headers.add( headerBundle.getString( "header.column.assigned" ) );
+		headers.add( headerBundle.getString( "header.column.assigned_on" ) );
+		headers.add( headerBundle.getString( "header.column.created_by" ) );
+		headers.add( headerBundle.getString( "header.column.creation" ) );
+		headers.add( headerBundle.getString( "header.column.update" ) );
+		headers.add( headerBundle.getString( "header.column.closed" ) );
+		headers.add( headerBundle.getString( "header.column.comments_count" ) );
+		headers.add( headerBundle.getString( "header.column.url" ) );
+		headers.add( headerBundle.getString( "header.column.body" ) );
+		return headers.toArray( new String[0] );
+	}
+
+	private static String getPreparedColumn( List<String> current, int index ) {
+		return index < current.size() ? PoiHelper.prepareCell( current.get( index ) ) : "";
+	}
+
+	private static void applyCalcTimeFormulas( Row row, List<String> current, int excelRow ) {
+		if ( StringUtils.isNotEmpty( getPreparedColumn( current, COL_INDEX_CREATED ) ) ) {
+			PoiHelper.setFormulaCell( row, 0, PoiHelper.buildIsoDateFormula( COL_LETTER_CREATED_SHIFTED, excelRow ) );
+		}
+		if ( StringUtils.isNotEmpty( getPreparedColumn( current, COL_INDEX_CLOSED ) ) ) {
+			PoiHelper.setFormulaCell( row, 1, PoiHelper.buildIsoDateFormula( COL_LETTER_CLOSED_SHIFTED, excelRow ) );
+		}
+	}
+
+	private static void addIssueRow( List<String> current, int rowIndex, Sheet sheet, boolean calcTime ) {
+		if ( calcTime ) {
+			String[] currentLine = new String[current.size() + CALC_TIME_COLUMN_OFFSET];
+			currentLine[0] = "";
+			currentLine[1] = "";
+			for ( int i = 0; i < current.size(); i++ ) {
+				currentLine[i + CALC_TIME_COLUMN_OFFSET] = current.get( i );
+			}
+			PoiHelper.addRow( currentLine, rowIndex, sheet );
+			applyCalcTimeFormulas( sheet.getRow( rowIndex ), current, rowIndex + 1 );
+		} else {
+			PoiHelper.addRow( current.toArray( new String[0] ), rowIndex, sheet );
+		}
+	}
+
+	public static void handleExcel( GithubIssueInfo info, List<List<String>> lines ) {
 		SafeFunction.apply( () -> {
 			String xlsFile = info.getProperty( ARG_XLSFILE );
+			boolean calcTime = info.isCalcTime();
 			try ( FileOutputStream fos = new FileOutputStream( new File( xlsFile ) );
 					Workbook workbook = createReport( xlsFile ) ) {
 				Sheet sheet = workbook.createSheet( "Report github issue" );
@@ -349,30 +428,15 @@ public class GithubIssueExport {
 				String lang = info.getProperty( ARG_LANG );
 				Locale loc = getLocale( lang );
 				ResourceBundle headerBundle = ResourceBundle.getBundle( "org.fugerit.java.github.issue.export.config.header-label", loc );
-				String[] header = {
-						headerBundle.getString( "header.column.id" ),
-						headerBundle.getString( "header.column.title" ),
-						headerBundle.getString( "header.column.state" ),
-						headerBundle.getString( "header.column.labels" ),
-						headerBundle.getString( "header.column.assigned" ),
-						headerBundle.getString( "header.column.assigned_on" ),
-						headerBundle.getString( "header.column.created_by" ),
-						headerBundle.getString( "header.column.creation" ),
-						headerBundle.getString( "header.column.update" ),
-						headerBundle.getString( "header.column.closed" ),
-						headerBundle.getString( "header.column.comments_count" ),
-						headerBundle.getString( "header.column.url" ),
-						headerBundle.getString( "header.column.body" ),
-				};
+				String[] header = buildHeader( headerBundle, calcTime );
 				PoiHelper.addRow( header , 0, sheet, headerStyle );
 				int count = 1;
-				Iterator<List<String>> itLines = lines.iterator();
-				while ( itLines.hasNext() ) {
-					List<String> current = itLines.next();
-					String[] currentLine = new String[current.size()];
-					currentLine = current.toArray( currentLine );
-					PoiHelper.addRow( currentLine , count, sheet);
+				for ( List<String> current : lines ) {
+					addIssueRow( current, count, sheet, calcTime );
 					count++;
+				}
+				if ( calcTime ) {
+					workbook.getCreationHelper().createFormulaEvaluator().evaluateAll();
 				}
 				PoiHelper.resizeSheet( sheet );
 				logger.info( "Writing xls to file : '{}'", xlsFile );
@@ -384,7 +448,7 @@ public class GithubIssueExport {
 	}
 		
 	public static void main( String[] args ) {
-		Properties params = ArgUtils.getArgs( args );
+		Properties params = parseArgs( args );
 		try {
 			handle( params );
 		} catch (Exception e) {

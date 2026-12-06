@@ -6,7 +6,6 @@ package org.fugerit.java.github.issue.export;
 import java.util.Locale;
 import java.util.Properties;
 
-import org.fugerit.java.core.cli.ArgUtils;
 import org.fugerit.java.core.function.SafeFunction;
 import org.fugerit.java.core.io.SafeIO;
 import org.fugerit.java.core.lang.helpers.BooleanUtils;
@@ -67,7 +66,7 @@ public class GithubIssueExportMain {
 	}
 	
 	public static void main( String[] args ) {
-		handle( ArgUtils.getArgs( args ) );
+		handle( GithubIssueExport.parseArgs( args ) );
 	}
 	
 }

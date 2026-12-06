@@ -71,6 +71,15 @@
 	</param>
 
 	<param>
+		<id>`calc-time`</id>
+		<required>`false`</required>
+		<defaultValue>`false`</defaultValue>
+		<description>If `true` prepends Created Date and Closed Date ISO formula columns.</description>
+		<since>1.3.0</since>
+		<info>`true` or `1` will both evaluate to `true` (short alias: `-ct`).</info>
+	</param>
+
+	<param>
 		<id>`help`</id>
 		<required>`false`</required>
 		<defaultValue>none</defaultValue>

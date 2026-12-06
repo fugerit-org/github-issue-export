@@ -20,5 +20,6 @@ Example : java -jar target/dist-github-issue-export-*.jar
 
 	--assignee_date_mode <arg> Accepted value are 'all', 'skip', 'cache', 'skip-closed'. [default:all]
 
-	--help <arg> Print help about the tool.
+	--calc-time <arg> If `true` prepends Created Date and Closed Date ISO formula columns. [default:`false`]
 
+	--help <arg> Print help about the tool.
